@@ -2,9 +2,6 @@
 
 Three sets, one per scenario from the technical specification.
 All files are synthetic and ready to be uploaded through the UI.
-Real client files from the specification live in `Task1/` and `Task2/` —
-they are reference material; for live demos use the synthetic sets below
-(real PDFs parse poorly and `.docx` price lists are rejected by upload).
 
 ## Folder layout
 

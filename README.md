@@ -1,84 +1,38 @@
-# Система поддержки закупочной деятельности
+# Procurement Workbench
 
-Веб-система для автоматизации закупочных процессов: автозаполнение XLS-форм для ЕИС, обработка реестров, поиск производителей.
+A full-stack diploma prototype for turning procurement documents into reviewable Excel reports. Upload a price list and an acceptance act, review the matched line items, then download a filled workbook. A separate workflow takes payment and contract registers through a first-pass summary, manual review, and a final SME procurement report.
 
-## Стек технологий
+| Workflow | How it works |
+| --- | --- |
+| Document matching | Read spreadsheets or PDFs, extract rows, and reconcile line items with fuzzy matching. An optional local LLM checks ambiguous pairs. |
+| SME reporting | Parse XLS and XLSX registers, classify exclusions using editable rules, and export the reviewed summary. |
+| Supplier research | Start a background search by specifications or name, inspect the model's results, and export them to Excel. Review supplier results before relying on them. |
 
-| Компонент | Технология |
-|-----------|-----------|
-| Frontend | React 18 + Vite |
-| Backend | FastAPI (Python) |
-| БД | PostgreSQL 16 (Docker) |
-| LLM | Ollama + Mistral 7B Q4 |
-| OCR | Tesseract + OpenCV |
+The stack is React and Vite, FastAPI, PostgreSQL, spreadsheet parsing with openpyxl and xlrd, PDF extraction with pdfplumber, OCR with Tesseract and OpenCV, and local models served by Ollama.
 
-## Быстрый старт
+## Run the demo
 
-### Предварительные требования
-
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) — для PostgreSQL и Ollama
-- [Python 3.11+](https://www.python.org/downloads/)
-- [Node.js 20+](https://nodejs.org/)
-
-### 1. Запуск базы данных и LLM
+Requires Docker with Compose. Run from the repository root.
 
 ```bash
-docker-compose up -d
+docker compose up -d --build
 ```
 
-Дождитесь запуска PostgreSQL, затем загрузите модель LLM:
+Open [the web app](http://localhost:3000) and sign in with `admin` / `admin`. These credentials are for the local demo. The [API reference](http://localhost:8000/docs) exposes the FastAPI endpoints. If port 8000 is in use, start Compose with `BACKEND_PORT=8001` and open the API reference on port 8001.
+
+1. Open document processing and upload both files from [the synthetic acceptance-act example](examples/dlux/).
+2. Review the matching results and download the generated workbook.
+3. For the reporting workflow, upload [the two synthetic registers](examples/Task2/synthetic/). See the [walkthrough](examples/README.md) for all sample scenarios.
+
+The XLSX examples work independently of model-backed supplier search. Download the models below to try supplier search and optional LLM verification.
 
 ```bash
-docker exec -it gazprom-ollama ollama pull mistral:7b-instruct-v0.3-q4_K_M
+docker compose exec ollama ollama pull qwen2.5:1.5b
+docker compose exec ollama ollama pull mistral:7b-instruct-v0.3-q4_K_M
 ```
 
-### 2. Запуск бэкенда
+## Verification
 
-```bash
-cd backend
-poetry install
-poetry run uvicorn app.main:app --reload --port 8000
-```
-
-API будет доступен по адресу: http://localhost:8000/docs
-
-### 3. Запуск фронтенда
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Приложение откроется по адресу: http://localhost:5173
-
-### 4. Вход в систему
-
-Стандартные учётные данные:
-- **Логин:** `admin`
-- **Пароль:** `admin`
-
-## Структура проекта
-
-```
-gazprom-diplom/
-├── docker-compose.yml       # PostgreSQL + Ollama
-├── backend/
-│   ├── app/
-│   │   ├── main.py          # FastAPI entrypoint
-│   │   ├── config.py        # Настройки
-│   │   ├── database.py      # SQLAlchemy async
-│   │   ├── models/          # User, Document, ProcessingTask
-│   │   ├── api/             # auth, documents
-│   │   ├── services/        # file_parser, matcher, xls_generator, ocr
-│   │   ├── schemas/         # Pydantic-схемы
-│   │   └── utils/           # auth utilities
-│   └── requirements.txt
-└── frontend/
-    ├── src/
-    │   ├── App.jsx           # Routing + sidebar
-    │   ├── pages/            # Login, Dashboard, Upload, Processing
-    │   ├── services/         # API client
-    │   └── context/          # Auth context
-    └── package.json
-```
+- Frontend tests from `frontend/` with Node.js 22. Run `npm ci` and `npm run test:run`.
+- Backend unit tests from `backend/` with `poetry install --no-root` and `poetry run pytest -m 'not integration and not llm'`.
+- Integration tests also require PostgreSQL and use a separate test database. See [the fixture](backend/tests/integration/conftest.py).

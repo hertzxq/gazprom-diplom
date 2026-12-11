@@ -52,11 +52,6 @@ markers = [
     "llm: tests requiring real Ollama at OLLAMA_BASE_URL",
 ]
 
-[[tool.poetry.source]]
-name = "aliyun"
-url = "http://mirrors.aliyun.com/pypi/simple/"
-priority = "primary"
-
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"

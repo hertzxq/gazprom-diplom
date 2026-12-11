@@ -55,3 +55,8 @@ backend/tmp_pip/
 backend/_validate.py
 backend/_hybrid_*.txt
 .pytest_cache/
+
+.claude/settings.local.json
+/examples/Task1/
+/examples/Task2/*.xls
+/examples/Task2/*.xlsx

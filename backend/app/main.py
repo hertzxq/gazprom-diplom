@@ -1,4 +1,3 @@
-# v1.2 - notifications, admin, analytics, export
 import uuid
 from contextlib import asynccontextmanager
 
@@ -21,11 +20,9 @@ from app.api.analytics import router as analytics_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup and shutdown events."""
-    # Create tables
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    # Create default admin user if not exists
     async with async_session() as session:
         result = await session.execute(select(User).where(User.username == "admin"))
         if not result.scalar_one_or_none():
@@ -52,14 +49,12 @@ async def lifespan(app: FastAPI):
                 ))
             await session.commit()
 
-    # Create upload directories
     settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     settings.GENERATED_DIR.mkdir(parents=True, exist_ok=True)
     settings.TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
 
     yield
 
-    # Shutdown
     await engine.dispose()
 
 
@@ -70,7 +65,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:3000"],
@@ -79,7 +73,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Routers
 app.include_router(auth_router)
 app.include_router(documents_router)
 app.include_router(manufacturers_router)
